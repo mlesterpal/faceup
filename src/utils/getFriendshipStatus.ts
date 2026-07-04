@@ -1,4 +1,4 @@
-import type { FriendshipStatus } from "../entities/FriendshipStatus";
+import type { FriendshipStatus } from "../components/friends/FriendshipStatus";
 import type { FriendRequestItem } from "../entities/response/FriendRequestItem";
 import type { FriendUser } from "../entities/response/FriendUser";
 

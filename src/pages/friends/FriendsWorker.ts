@@ -1,7 +1,7 @@
 import type { FriendRequestItem } from "../../entities/response/FriendRequestItem";
 import type { FriendSuggestion } from "../../entities/response/FriendSuggestion";
 import type { FriendUser } from "../../entities/response/FriendUser";
-import type { FriendshipStatus } from "../../entities/FriendshipStatus";
+import type { FriendshipStatus } from "../../components/friends/FriendshipStatus";
 import { mapFriendRequestItemToCard, mapFriendSuggestionToCard, mapFriendUserToCard } from "../../utils/friendMappers";
 import { getFriendshipStatus, getOutgoingFriendshipId } from "../../utils/getFriendshipStatus";
 

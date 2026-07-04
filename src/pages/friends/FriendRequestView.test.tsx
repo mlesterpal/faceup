@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { Provider } from "../ui/provider";
+import { Provider } from "../../components/ui/provider";
 import FriendRequestsView from "./FriendRequestsView";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
@@ -18,7 +18,7 @@ vi.mock("../../hooks/FriendRepository", () => ({
     useIncomingFriendRequests: vi.fn(),
 }));
 
-vi.mock("./FriendshipActionButtons");
+vi.mock("../../components/friends/FriendshipActionButtons");
 
 
 let _useIncomingFriendRequests: IUseIncomingFriendRequestsResult;

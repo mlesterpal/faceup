@@ -1,18 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { act, create } from "react-test-renderer";
 import { vi, beforeEach, afterEach, describe, expect, it } from "vitest";
-import { Provider } from "../ui/provider";
+import { Provider } from "../../components/ui/provider";
 import type { FriendUser } from "../../entities/response/FriendUser";
 import { useFriends, type IUseFriendsResult } from "../../hooks/FriendRepository";
 import AllFriendsView from "./AllFriendsView";
-import FriendUserCard from "./FriendUserCard";
+import FriendUserCard from "../../components/friends/FriendUserCard";
 
 vi.mock("../../hooks/FriendRepository", () => ({
 	useFriends: vi.fn(),
 }));
 
-vi.mock("./FriendshipActionButtons");
+vi.mock("../../components/friends/FriendshipActionButtons");
 
 const renderAllFriendsView = () =>
 	render(
@@ -23,8 +23,8 @@ const renderAllFriendsView = () =>
 		</Provider>,
 	);
 
-const createAllFriendsViewTree = (): ReactTestRenderer => {
-	let testRenderer!: ReactTestRenderer;
+const createAllFriendsViewTree = () => {
+	let testRenderer: ReturnType<typeof create>;
 
 	act(() => {
 		testRenderer = create(

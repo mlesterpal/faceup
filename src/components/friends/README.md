@@ -7,7 +7,7 @@ Facebook-style Friends management UI at route **`/friends`**, wired to **`/api/f
 | Question | Answer |
 |----------|--------|
 | Route | `/friends` with nested child routes |
-| Page shell | [`FriendsPage.tsx`](../../pages/FriendsPage.tsx) — Navbar + sidebar + `<Outlet />` |
+| Page shell | [`FriendsLayout.tsx`](../../layouts/FriendsLayout.tsx) — Navbar + sidebar + `<Outlet />` |
 | API layer | [`friendService.ts`](../../services/friendService.ts), [`FriendRepository.ts`](../../hooks/FriendRepository.ts) |
 | Current user | [`CURRENT_USER_ID`](../../constants/currentUser.ts) |
 

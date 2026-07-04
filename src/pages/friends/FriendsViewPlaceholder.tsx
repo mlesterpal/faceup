@@ -1,5 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
-import FriendsMainContent from "./FriendsMainContent";
+import FriendsMainContent from "../../components/friends/FriendsMainContent";
 
 type FriendsViewPlaceholderProps = {
 	message: string;
