@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 import Navbar from "../components/home/Navbar";
 import FriendsSidebar from "../components/friends/FriendsSidebar";
 
-const FriendsPage = () => (
+const FriendsLayout = () => (
 	<Box minH="100vh" bg="#f0f2f5">
 		<Navbar />
 		<Flex align="stretch" maxW="100vw">
@@ -13,4 +13,4 @@ const FriendsPage = () => (
 	</Box>
 );
 
-export default FriendsPage;
+export default FriendsLayout;

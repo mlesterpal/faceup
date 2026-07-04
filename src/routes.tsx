@@ -1,15 +1,15 @@
-import { createBrowserRouter, Navigate } from "react-router-dom"
-import Login from "./components/auth/Login"
-import Signup from "./components/auth/Signup"
-import HomeLayout from "./pages/HomePage"
-import ProfilePage from "./pages/ProfilePage"
-import FriendsPage from "./pages/FriendsPage"
-import { CURRENT_USER_ID } from "./constants/currentUser"
-import FriendRequestsView from "./components/friends/FriendRequestsView"
-import FriendSuggestionsView from "./components/friends/FriendSuggestionsView"
-import AllFriendsView from "./components/friends/AllFriendsView"
-import OutgoingRequestsView from "./components/friends/OutgoingRequestsView"
-import FriendsViewPlaceholder from "./components/friends/FriendsViewPlaceholder"
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import Login from "./components/auth/Login";
+import Signup from "./components/auth/Signup";
+import HomeLayout from "./pages/home/HomePage";
+import ProfilePage from "./pages/profile/ProfilePage";
+import FriendsLayout from "./layouts/FriendsLayout";
+import { CURRENT_USER_ID } from "./constants/currentUser";
+import FriendRequestsView from "./pages/friends/FriendRequestsView";
+import FriendSuggestionsView from "./pages/friends/FriendSuggestionsView";
+import AllFriendsView from "./pages/friends/AllFriendsView";
+import OutgoingRequestsView from "./pages/friends/OutgoingRequestsView";
+import FriendsViewPlaceholder from "./pages/friends/FriendsViewPlaceholder";
 
 const router = createBrowserRouter([
     {
@@ -22,7 +22,7 @@ const router = createBrowserRouter([
     },
     {
         path: "/home",
-        element: <HomeLayout />
+        element: <HomeLayout />,
     },
     {
         path: "/profile",
@@ -38,7 +38,7 @@ const router = createBrowserRouter([
     },
     {
         path: "/friends",
-        element: <FriendsPage />,
+        element: <FriendsLayout />,
         children: [
             {
                 index: true,
@@ -74,6 +74,6 @@ const router = createBrowserRouter([
             },
         ],
     },
-])
+]);
 
-export default router
+export default router;
