@@ -4,6 +4,7 @@ import { FaBars, FaBell, FaFacebookMessenger, FaUserCircle } from "react-icons/f
 import { NavLink } from "react-router-dom";
 import type { UserNotification } from "../../entities/response/UserNotification";
 import { Tooltip } from "../ui/tooltip";
+import MessagesDropdown from "./MessagesDropdown";
 import NotificationCount from "./NotificationCount";
 import NotificationsDropdown from "./NotificationsDropdown";
 
@@ -35,17 +36,28 @@ const NavbarRight = ({
 					<BsFillGrid3X3GapFill />
 				</IconButton>
 			</Tooltip>
-			<Tooltip content="Messenger" positioning={{ placement: "bottom" }}>
-				<IconButton
-					bg="gray.200"
-					fontSize="lg"
-					color="gray.700"
-					rounded="full"
-					aria-label="Messenger"
-				>
-					<FaFacebookMessenger />
-				</IconButton>
-			</Tooltip>
+			<Menu.Root positioning={{ placement: "bottom-end" }}>
+				<Menu.Trigger asChild>
+					<Box>
+						<Tooltip content="Messenger" positioning={{ placement: "bottom" }}>
+							<IconButton
+								bg="gray.200"
+								fontSize="lg"
+								color="gray.700"
+								rounded="full"
+								aria-label="Messenger"
+							>
+								<FaFacebookMessenger />
+							</IconButton>
+						</Tooltip>
+					</Box>
+				</Menu.Trigger>
+				<Menu.Positioner>
+					<Menu.Content p={0} border="none" shadow="none" bg="transparent">
+						<MessagesDropdown />
+					</Menu.Content>
+				</Menu.Positioner>
+			</Menu.Root>
 			<Menu.Root positioning={{ placement: "bottom-end" }}>
 				<Menu.Trigger asChild>
 					<Box position="relative" display="inline-flex">
