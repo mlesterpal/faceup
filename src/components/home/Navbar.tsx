@@ -61,7 +61,7 @@ const Navbar = () => {
 				<NavbarRight
 					notifications={notifications}
 					isNotificationsLoading={isNotificationsLoading}
-					unreadCount={unreadCount}
+					notificationUnreadCount={unreadCount}
 					onMarkAsRead={(notificationId) => markAsReadMutation.mutate(notificationId)}
 					onOpenMobileMenu={onOpen}
 				/>

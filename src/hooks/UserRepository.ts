@@ -8,9 +8,10 @@ import type {
 import type { UpdateUserProfilePayload } from "../entities/response/UpdateUserProfilePayload";
 import type { UpdateProfilePictureResponse } from "../entities/response/UpdateProfilePictureResponse";
 import type { User } from "../entities/response/User";
-import APIClient, { type FetchResponse } from "../services/apiClient";
+import APIClient from "../services/apiClient";
 import {
     getUser,
+    getUsers,
     updateProfileFieldVisibility,
     updateUserProfile,
     type UpdateProfileFieldVisibilityRequest,
@@ -20,7 +21,6 @@ import {
 import { formatBirthDateIso } from "../utils/formatBirthDateIso";
 
 const createUserClient = new APIClient<CreateUserPayload>("/user");
-const usersClient = new APIClient<User>("/user");
 
 function toCreateUserPayload(data: CreateUser): CreateUserPayload {
     const { birthMonth, birthDay, birthYear, ...rest } = data;
@@ -142,8 +142,8 @@ export const useUpdateProfileFieldVisibility = (userId: number = CURRENT_USER_ID
 };
 
 export const useGetUsers = () => {
-    return useQuery<FetchResponse<User>>({
+    return useQuery<User[]>({
         queryKey: ["users"],
-        queryFn: () => usersClient.getAll(),
+        queryFn: () => getUsers(),
     });
 };

@@ -1,70 +1,71 @@
-import { Box, Button, Circle, Flex, HStack, Icon, Input, InputGroup, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, Circle, Flex, HStack, Icon, Input, InputGroup, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { FaSearch, FaUserCircle } from "react-icons/fa";
+import { CURRENT_USER_ID } from "../../constants/currentUser";
+import type { ConversationListItem } from "../../entities/response/ConversationListItem";
+import type { MessengerChatTarget } from "../../entities/response/MessengerChatTarget";
+import type { User } from "../../entities/response/User";
+import { useGetConversations } from "../../hooks/MessageRepository";
+import { useGetUsers } from "../../hooks/UserRepository";
 import { resolveImageUrl } from "../../utils/resolveImageUrl";
 
-type MockConversation = {
-    id: number;
-    name: string;
-    lastMessage: string;
-    timeLabel: string;
-    avatarUrl?: string | null;
-    isUnread: boolean;
+type MessengerSearchResult =
+    | { kind: "conversation"; target: MessengerChatTarget }
+    | { kind: "user"; target: MessengerChatTarget };
+
+type MessagesDropdownProps = {
+    onSelectConversation?: (target: MessengerChatTarget) => void;
 };
 
-const MOCK_CONVERSATIONS: MockConversation[] = [
-    {
-        id: 1,
-        name: "Ava Thompson",
-        lastMessage: "Are we still on for tonight?",
-        timeLabel: "2m",
-        isUnread: true,
-    },
-    {
-        id: 2,
-        name: "Noah Garcia",
-        lastMessage: "Sent you the design files.",
-        timeLabel: "12m",
-        isUnread: true,
-    },
-    {
-        id: 3,
-        name: "Mia Fernandez",
-        lastMessage: "Thanks! Talk later.",
-        timeLabel: "1h",
-        isUnread: false,
-    },
-    {
-        id: 4,
-        name: "Liam Santos",
-        lastMessage: "Let's catch up this weekend.",
-        timeLabel: "3h",
-        isUnread: false,
-    },
-    {
-        id: 5,
-        name: "Isla Cruz",
-        lastMessage: "Can you review my post draft?",
-        timeLabel: "1d",
-        isUnread: true,
-    },
-];
-
-const MessagesDropdown = () => {
+const MessagesDropdown = ({ onSelectConversation }: MessagesDropdownProps) => {
     const [filter, setFilter] = useState<"all" | "unread">("all");
     const [searchTerm, setSearchTerm] = useState("");
+    const { data: conversations = [], isLoading: isConversationLoading } = useGetConversations(CURRENT_USER_ID);
+    const { data: users = [], isLoading: isUsersLoading } = useGetUsers();
 
-    const visibleConversations = useMemo(() => {
+    const visibleResults = useMemo<MessengerSearchResult[]>(() => {
         const normalizedSearchTerm = searchTerm.trim().toLowerCase();
-        const baseConversations = filter === "unread" ? MOCK_CONVERSATIONS.filter((conversation) => conversation.isUnread) : MOCK_CONVERSATIONS;
+        const baseConversations =
+            filter === "unread"
+                ? conversations.filter((conversation) => conversation.unreadCount > 0)
+                : conversations;
 
-        if (!normalizedSearchTerm) return baseConversations;
+        const mappedConversations: MessengerSearchResult[] = baseConversations.map(
+            (conversation) => ({
+                kind: "conversation",
+                target: toConversationTarget(conversation),
+            }),
+        );
 
-        return baseConversations.filter((conversation) => {
-            const combinedText = `${conversation.name} ${conversation.lastMessage}`.toLowerCase();
-            return combinedText.includes(normalizedSearchTerm);
+        if (!normalizedSearchTerm) {
+            return mappedConversations;
+        }
+
+        const filteredConversations = mappedConversations.filter(({ target }) => {
+            const fullName = getTargetDisplayName(target).toLowerCase();
+            const lastMessage = (target.lastMessageBody ?? "").toLowerCase();
+            return `${fullName} ${lastMessage}`.includes(normalizedSearchTerm);
         });
-    }, [filter, searchTerm]);
+
+        const conversationUserIds = new Set(
+            conversations.map((conversation) => conversation.otherUserId),
+        );
+
+        const filteredUsers: MessengerSearchResult[] = users
+            .filter((user) => user.id !== CURRENT_USER_ID)
+            .filter((user) =>
+                getUserFullName(user).toLowerCase().includes(normalizedSearchTerm),
+            )
+            .filter((user) => !conversationUserIds.has(user.id))
+            .map((user) => ({
+                kind: "user",
+                target: toUserTarget(user),
+            }));
+
+        return [...filteredConversations, ...filteredUsers];
+    }, [conversations, filter, searchTerm, users]);
+
+    const isLoading = isConversationLoading || isUsersLoading;
 
     return (
         <Box w="380px" maxH="480px" bg="white" rounded="xl" shadow="xl" borderWidth="1px" borderColor="gray.200" overflow="hidden">
@@ -73,7 +74,7 @@ const MessagesDropdown = () => {
                     Chats
                 </Text>
                 <InputGroup mb={3} w="full" bg="gray.100" rounded="full" startElement={<FaSearch color="gray" />}>
-                    <Input placeholder="Search Messenger" border="none" bg="transparent" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+                    <Input placeholder="Search in Messenger" border="none" bg="transparent" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
                 </InputGroup>
                 <HStack gap={2}>
                     <Button
@@ -98,30 +99,39 @@ const MessagesDropdown = () => {
             </Box>
 
             <VStack align="stretch" gap={0} maxH="330px" overflowY="auto">
-                {visibleConversations.length === 0 && (
+                {isLoading && (
+                    <Flex px={4} py={5} justify="center">
+                        <Spinner size="sm" />
+                    </Flex>
+                )}
+
+                {!isLoading && visibleResults.length === 0 && (
                     <Text px={4} py={5} color="#6F7175" fontSize="14px">
                         No chats in this filter.
                     </Text>
                 )}
 
-                {visibleConversations.map((conversation) => {
-                    const avatarUrl = resolveImageUrl(conversation.avatarUrl);
+                {visibleResults.map(({ kind, target }) => {
+                    const avatarUrl = resolveImageUrl(target.otherUserProfilePicture);
+                    const isUnread = target.unreadCount > 0;
 
                     return (
                         <Flex
-                            key={conversation.id}
+                            key={target.chatKey}
                             align="center"
                             gap={3}
                             px={4}
                             py={3}
-                            bg={conversation.isUnread ? "blue.50" : "white"}
-                            _hover={{ bg: conversation.isUnread ? "blue.100" : "gray.50" }}
+                            bg={isUnread ? "blue.50" : "white"}
+                            _hover={{ bg: isUnread ? "blue.100" : "gray.50" }}
+                            cursor="pointer"
+                            onClick={() => onSelectConversation?.(target)}
                         >
                             <Circle size="10" bg="gray.200" overflow="hidden" flexShrink={0}>
                                 {avatarUrl ? (
                                     <img
                                         src={avatarUrl}
-                                        alt={conversation.name}
+                                        alt={getTargetDisplayName(target)}
                                         style={{
                                             width: "100%",
                                             height: "100%",
@@ -134,19 +144,23 @@ const MessagesDropdown = () => {
                             </Circle>
 
                             <Box flex="1" minW={0}>
-                                <Text color="#080809" fontSize="14px" fontWeight={conversation.isUnread ? "700" : "500"}>
-                                    {conversation.name}
+                                <Text color="#080809" fontSize="14px" fontWeight={isUnread ? "700" : "500"}>
+                                    {getTargetDisplayName(target)}
                                 </Text>
                                 <Text color="#6F7175" fontSize="12px" lineClamp="1">
-                                    {conversation.lastMessage}
+                                    {kind === "conversation"
+                                        ? target.lastMessageBody ?? "No messages yet"
+                                        : "Start new conversation"}
                                 </Text>
                             </Box>
 
                             <VStack align="end" gap={1} flexShrink={0}>
                                 <Text fontSize="11px" color="#6F7175">
-                                    {conversation.timeLabel}
+                                    {kind === "conversation"
+                                        ? formatTimeLabel(target.lastMessageCreatedAt ?? target.lastMessageAt)
+                                        : ""}
                                 </Text>
-                                {conversation.isUnread && <Circle size="2" bg="blue.500" />}
+                                {isUnread && <Circle size="2" bg="blue.500" />}
                             </VStack>
                         </Flex>
                     );
@@ -160,6 +174,63 @@ const MessagesDropdown = () => {
             </Box>
         </Box>
     );
+};
+
+const getTargetDisplayName = (target: MessengerChatTarget): string => {
+    const firstName = target.otherUserFirstName?.trim() ?? "";
+    const lastName = target.otherUserLastName?.trim() ?? "";
+    const fullName = `${firstName} ${lastName}`.trim();
+    return fullName || `User ${target.otherUserId}`;
+};
+
+const getUserFullName = (user: User): string => {
+    const firstName = user.firstName?.trim() ?? "";
+    const lastName = user.lastName?.trim() ?? "";
+    const fullName = `${firstName} ${lastName}`.trim();
+    return fullName || `User ${user.id}`;
+};
+
+const toConversationTarget = (
+    conversation: ConversationListItem,
+): MessengerChatTarget => ({
+    chatKey: `conversation-${conversation.conversationId}`,
+    conversationId: conversation.conversationId,
+    otherUserId: conversation.otherUserId,
+    otherUserFirstName: conversation.otherUserFirstName,
+    otherUserLastName: conversation.otherUserLastName,
+    otherUserProfilePicture: conversation.otherUserProfilePicture,
+    unreadCount: conversation.unreadCount,
+    lastMessageBody: conversation.lastMessageBody,
+    lastMessageCreatedAt: conversation.lastMessageCreatedAt,
+    lastMessageAt: conversation.lastMessageAt,
+});
+
+const toUserTarget = (user: User): MessengerChatTarget => ({
+    chatKey: `pending-user-${user.id}`,
+    otherUserId: user.id,
+    otherUserFirstName: user.firstName,
+    otherUserLastName: user.lastName ?? null,
+    otherUserProfilePicture: user.profilePicture ?? null,
+    unreadCount: 0,
+});
+
+const formatTimeLabel = (timestamp?: string | null): string => {
+    if (!timestamp) return "";
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const diffMs = Date.now() - date.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    if (diffMinutes < 1) return "now";
+    if (diffMinutes < 60) return `${diffMinutes}m`;
+
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours}h`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays}d`;
+
+    return date.toLocaleDateString();
 };
 
 export default MessagesDropdown;

@@ -17,6 +17,11 @@ export type UpdateProfileFieldVisibilityResponse = {
 export const getUser = (userId: number): Promise<User> =>
     axiosInstance.get<User>(`/user/${userId}`).then((res) => res.data);
 
+export const getUsers = (): Promise<User[]> =>
+    axiosInstance
+        .get<{ results: User[] }>("/user")
+        .then((res) => res.data.results ?? []);
+
 export const uploadProfilePicture = (userId: number, file: File) => {
     const formData = new FormData();
     formData.append("image", file);
