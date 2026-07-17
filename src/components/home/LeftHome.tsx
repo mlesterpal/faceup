@@ -7,7 +7,7 @@ import { FaClockRotateLeft } from "react-icons/fa6";
 import { MdGroups, MdEmojiEvents } from "react-icons/md";
 import { IoIosTv } from "react-icons/io";
 import { IoCardSharp } from "react-icons/io5";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import { useGetUser } from "../../hooks/UserRepository";
 
 const NAV_ITEMS: {
@@ -28,7 +28,8 @@ const NAV_ITEMS: {
 ];
 
 const LeftHome = () => {
-	const { data: currentUser, isLoading } = useGetUser(CURRENT_USER_ID);
+	const { currentUserId } = useAuth();
+	const { data: currentUser, isLoading } = useGetUser(currentUserId ?? undefined);
 	const currentUserName = `${currentUser?.firstName ?? ""} ${currentUser?.lastName ?? ""}`.trim();
 	const currentUserLabel = isLoading
 		? "Loading..."
@@ -37,7 +38,7 @@ const LeftHome = () => {
 	return (
 		<Box>
 			<NavLink
-				to={`/profile/${CURRENT_USER_ID}`}
+				to={`/profile/${currentUserId ?? ""}`}
 				style={{ textDecoration: "none", color: "inherit", display: "block" }}
 			>
 				<Flex

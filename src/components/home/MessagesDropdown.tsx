@@ -1,7 +1,7 @@
 import { Box, Button, Circle, Flex, HStack, Icon, Input, InputGroup, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import { FaSearch, FaUserCircle } from "react-icons/fa";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import type { ConversationListItem } from "../../entities/response/ConversationListItem";
 import type { MessengerChatTarget } from "../../entities/response/MessengerChatTarget";
 import type { User } from "../../entities/response/User";
@@ -18,9 +18,10 @@ type MessagesDropdownProps = {
 };
 
 const MessagesDropdown = ({ onSelectConversation }: MessagesDropdownProps) => {
+    const { currentUserId } = useAuth();
     const [filter, setFilter] = useState<"all" | "unread">("all");
     const [searchTerm, setSearchTerm] = useState("");
-    const { data: conversations = [], isLoading: isConversationLoading } = useGetConversations(CURRENT_USER_ID);
+    const { data: conversations = [], isLoading: isConversationLoading } = useGetConversations(currentUserId ?? undefined);
     const { data: users = [], isLoading: isUsersLoading } = useGetUsers();
 
     const visibleResults = useMemo<MessengerSearchResult[]>(() => {
@@ -52,7 +53,7 @@ const MessagesDropdown = ({ onSelectConversation }: MessagesDropdownProps) => {
         );
 
         const filteredUsers: MessengerSearchResult[] = users
-            .filter((user) => user.id !== CURRENT_USER_ID)
+            .filter((user) => user.id !== currentUserId)
             .filter((user) =>
                 getUserFullName(user).toLowerCase().includes(normalizedSearchTerm),
             )
@@ -63,7 +64,7 @@ const MessagesDropdown = ({ onSelectConversation }: MessagesDropdownProps) => {
             }));
 
         return [...filteredConversations, ...filteredUsers];
-    }, [conversations, filter, searchTerm, users]);
+    }, [conversations, currentUserId, filter, searchTerm, users]);
 
     const isLoading = isConversationLoading || isUsersLoading;
 

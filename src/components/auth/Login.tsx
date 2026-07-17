@@ -3,11 +3,13 @@ import logo from "../../assets/login.webp";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import type { LoginData } from "../../entities/post/LoginData";
+import { useAuth } from "../../context/AuthContext";
 import { useLogin } from "../../hooks/AuthRepository";
 import { EMAIL_REGEX, LOGIN_EMAIL_ERROR, mapLoginErrorToField } from "./AuthWorker";
 
 const Login = () => {
 	const navigate = useNavigate();
+	const { setSession } = useAuth();
 	const loginMutation = useLogin();
 	const {
 		register,
@@ -28,7 +30,8 @@ const Login = () => {
 
 	const onSubmit = async (data: LoginData) => {
 		try {
-			await loginMutation.mutateAsync(data);
+			const auth = await loginMutation.mutateAsync(data);
+			setSession(auth);
 			reset();
 			navigate("/home");
 		} catch (error) {

@@ -1,15 +1,28 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import Login from "./components/auth/Login";
 import Signup from "./components/auth/Signup";
 import HomeLayout from "./pages/home/HomePage";
 import ProfilePage from "./pages/profile/ProfilePage";
 import FriendsLayout from "./layouts/FriendsLayout";
-import { CURRENT_USER_ID } from "./constants/currentUser";
+import { useAuth } from "./context/AuthContext";
 import FriendRequestsView from "./pages/friends/FriendRequestsView";
 import FriendSuggestionsView from "./pages/friends/FriendSuggestionsView";
 import AllFriendsView from "./pages/friends/AllFriendsView";
 import OutgoingRequestsView from "./pages/friends/OutgoingRequestsView";
 import FriendsViewPlaceholder from "./pages/friends/FriendsViewPlaceholder";
+
+const RequireAuth = () => {
+    const { isAuthenticated, isBootstrapping } = useAuth();
+    if (isBootstrapping) return null;
+    return isAuthenticated ? <Outlet /> : <Navigate to="/" replace />;
+};
+
+const MyProfileRedirect = () => {
+    const { currentUserId, isBootstrapping } = useAuth();
+    if (isBootstrapping) return null;
+    if (!currentUserId) return <Navigate to="/" replace />;
+    return <Navigate to={`/profile/${currentUserId}`} replace />;
+};
 
 const router = createBrowserRouter([
     {
@@ -21,56 +34,61 @@ const router = createBrowserRouter([
         element: <Signup />,
     },
     {
-        path: "/home",
-        element: <HomeLayout />,
-    },
-    {
-        path: "/profile",
-        element: <Navigate to={`/profile/${CURRENT_USER_ID}`} replace />,
-    },
-    {
-        path: "/profile/:userId",
-        element: <ProfilePage />,
-    },
-    {
-        path: "/my-page",
-        element: <Navigate to={`/profile/${CURRENT_USER_ID}`} replace />,
-    },
-    {
-        path: "/friends",
-        element: <FriendsLayout />,
+        element: <RequireAuth />,
         children: [
             {
-                index: true,
-                element: <FriendRequestsView preview />,
+                path: "/home",
+                element: <HomeLayout />,
             },
             {
-                path: "requests",
-                element: <FriendRequestsView />,
+                path: "/profile",
+                element: <MyProfileRedirect />,
             },
             {
-                path: "outgoing",
-                element: <OutgoingRequestsView />,
+                path: "/profile/:userId",
+                element: <ProfilePage />,
             },
             {
-                path: "suggestions",
-                element: <FriendSuggestionsView />,
+                path: "/my-page",
+                element: <MyProfileRedirect />,
             },
             {
-                path: "all",
-                element: <AllFriendsView />,
-            },
-            {
-                path: "birthdays",
-                element: (
-                    <FriendsViewPlaceholder message="Birthdays View - Calendar/Upcoming Placeholder" />
-                ),
-            },
-            {
-                path: "lists",
-                element: (
-                    <FriendsViewPlaceholder message="Custom Lists View Placeholder" />
-                ),
+                path: "/friends",
+                element: <FriendsLayout />,
+                children: [
+                    {
+                        index: true,
+                        element: <FriendRequestsView preview />,
+                    },
+                    {
+                        path: "requests",
+                        element: <FriendRequestsView />,
+                    },
+                    {
+                        path: "outgoing",
+                        element: <OutgoingRequestsView />,
+                    },
+                    {
+                        path: "suggestions",
+                        element: <FriendSuggestionsView />,
+                    },
+                    {
+                        path: "all",
+                        element: <AllFriendsView />,
+                    },
+                    {
+                        path: "birthdays",
+                        element: (
+                            <FriendsViewPlaceholder message="Birthdays View - Calendar/Upcoming Placeholder" />
+                        ),
+                    },
+                    {
+                        path: "lists",
+                        element: (
+                            <FriendsViewPlaceholder message="Custom Lists View Placeholder" />
+                        ),
+                    },
+                ],
             },
         ],
     },

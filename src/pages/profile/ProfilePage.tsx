@@ -6,7 +6,7 @@ import ProfileHeader from "../../components/profile/ProfileHeader";
 import ProfileTabPlaceholder from "../../components/profile/ProfileTabPlaceholder";
 import UserProfileAbout from "../../components/profile/UserProfileAbout";
 import { ProfileTabList } from "../../components/profile/ProfileTabList";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import { useGetPosts } from "../../hooks/PostRepository";
 import { useGetUser, getProfilePictureErrorMessage, useUpdateProfilePicture } from "../../hooks/UserRepository";
 import { resolveImageUrl } from "../../utils/resolveImageUrl";
@@ -18,9 +18,10 @@ import { buildProfilePageName, buildProfilePlaceholderTabs, isOwnProfileUser, re
 const PLACEHOLDER_TABS = buildProfilePlaceholderTabs(["photos", "reels"]);
 
 const ProfilePage = () => {
+    const { currentUserId } = useAuth();
     const { userId: userIdParam } = useParams();
-    const profileUserId = resolveProfileUserId(userIdParam, CURRENT_USER_ID);
-    const isOwnProfile = isOwnProfileUser(profileUserId, CURRENT_USER_ID);
+    const profileUserId = resolveProfileUserId(userIdParam, currentUserId ?? 0);
+    const isOwnProfile = isOwnProfileUser(profileUserId, currentUserId ?? 0);
 
     const { data: userPosts = [], isLoading, isError } = useGetPosts(profileUserId);
     const { data: user, isLoading: isUserLoading } = useGetUser(profileUserId);

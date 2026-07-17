@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { BsFillGrid3X3GapFill } from "react-icons/bs";
 import { FaBars, FaBell, FaFacebookMessenger, FaUserCircle } from "react-icons/fa";
 import { NavLink } from "react-router-dom";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import type { MessengerChatTarget } from "../../entities/response/MessengerChatTarget";
 import type { UserNotification } from "../../entities/response/UserNotification";
 import { useGetUnreadConversationCount } from "../../hooks/MessageRepository";
@@ -29,7 +29,8 @@ const NavbarRight = ({
 	onOpenMobileMenu,
 }: NavbarRightProps) => {
 	const [openChats, setOpenChats] = useState<MessengerChatTarget[]>([]);
-	const { data: messageUnreadCount = 0 } = useGetUnreadConversationCount(CURRENT_USER_ID);
+	const { currentUserId } = useAuth();
+	const { data: messageUnreadCount = 0 } = useGetUnreadConversationCount(currentUserId ?? undefined);
 
 	const handleSelectConversation = useCallback((conversation: MessengerChatTarget) => {
 		setOpenChats((current) => {

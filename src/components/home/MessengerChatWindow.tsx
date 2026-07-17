@@ -2,7 +2,7 @@ import { Box, Circle, Flex, Icon, IconButton, Input, Spinner, Text, VStack } fro
 import { useEffect, useMemo, useState } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import type { MessengerChatTarget } from "../../entities/response/MessengerChatTarget";
 import { useGetConversationMessages, useMarkConversationRead, useSendMessage } from "../../hooks/MessageRepository";
 import { resolveImageUrl } from "../../utils/resolveImageUrl";
@@ -18,14 +18,15 @@ const MessengerChatWindow = ({
     onClose,
     onConversationCreated,
 }: MessengerChatWindowProps) => {
+    const { currentUserId } = useAuth();
     const avatarUrl = resolveImageUrl(conversation.otherUserProfilePicture);
     const [messageDraft, setMessageDraft] = useState("");
     const { data: messages = [], isLoading } = useGetConversationMessages(
         conversation.conversationId ?? null,
-        CURRENT_USER_ID,
+        currentUserId ?? undefined,
     );
-    const sendMessageMutation = useSendMessage(CURRENT_USER_ID);
-    const markReadMutation = useMarkConversationRead(CURRENT_USER_ID);
+    const sendMessageMutation = useSendMessage(currentUserId ?? undefined);
+    const markReadMutation = useMarkConversationRead(currentUserId ?? undefined);
 
     useEffect(() => {
         if (conversation.conversationId && conversation.unreadCount > 0) {
@@ -126,7 +127,7 @@ const MessengerChatWindow = ({
                     </Text>
                 )}
                 {messages.map((message) => {
-                    const isFromCurrentUser = message.senderUserId === CURRENT_USER_ID;
+                    const isFromCurrentUser = message.senderUserId === currentUserId;
 
                     return (
                         <Flex

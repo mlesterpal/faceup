@@ -2,6 +2,7 @@ import { Box, Field, Flex, Heading, Text, Input, NativeSelect, Button, IconButto
 import { FaChevronLeft } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
+import { toast } from "sonner";
 import type { CreateUser } from "../../entities/post/CreateUser";
 import { useCreateUser } from "../../hooks/UserRepository";
 import { BIRTHDAY_FUTURE_ERROR, EMAIL_ALREADY_REGISTERED_ERROR, EMAIL_REGEX, isBirthDateInFuture, mapSignupErrorToField, PASSWORD_NOT_MATCH_ERROR } from "./AuthWorker";
@@ -79,8 +80,12 @@ const Signup = () => {
 	const onSubmit = async (data: CreateUser) => {
 		try {
 			await createMutation.mutateAsync(data);
+			toast.success("Account created", {
+				description: "You can now log in with your new account.",
+				duration: 2500,
+			});
 			reset();
-			navigate("/");
+			setTimeout(() => navigate("/"), 300);
 		} catch (error) {
 			const fieldError = mapSignupErrorToField(error);
 			setError(fieldError.field, { message: fieldError.message });
