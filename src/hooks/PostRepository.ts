@@ -2,7 +2,7 @@ import APIClient from "../services/apiClient";
 import type { CreatePostPayload } from "../entities/post/CreatePost";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UserPosts } from "../entities/response/UserPosts";
-import { CURRENT_USER_ID } from "../constants/currentUser";
+import { useAuth } from "../context/AuthContext";
 import {
     createPostComment,
     getPostComments,
@@ -45,9 +45,10 @@ export const useCreatePost = () => {
 };
 
 export const useGetPosts = (userId: number | null) => {
+    const { currentUserId } = useAuth();
     return useQuery<UserPosts[]>({
         queryKey: ["posts", userId ?? "all"],
-        queryFn: () => getPosts(userId, CURRENT_USER_ID),
+        queryFn: () => getPosts(userId, currentUserId),
     });
 };
 
@@ -62,11 +63,13 @@ export const useGetPostLikes = (
     });
 };
 
-export const useTogglePostLike = (userId: number = CURRENT_USER_ID) => {
+export const useTogglePostLike = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<TogglePostLikeResponse, Error, number>({
-        mutationFn: (postId) => togglePostLike(postId, userId),
+        mutationFn: (postId) => togglePostLike(postId, resolvedUserId as number),
         onSuccess: (data) => {
             queryClient.setQueriesData<UserPosts[]>(
                 { queryKey: ["posts"] },
@@ -85,11 +88,13 @@ export const useTogglePostLike = (userId: number = CURRENT_USER_ID) => {
     });
 };
 
-export const useTogglePostShare = (userId: number = CURRENT_USER_ID) => {
+export const useTogglePostShare = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<TogglePostShareResponse, Error, number>({
-        mutationFn: (postId) => togglePostShare(postId, userId),
+        mutationFn: (postId) => togglePostShare(postId, resolvedUserId as number),
         onSuccess: (data) => {
             queryClient.setQueriesData<UserPosts[]>(
                 { queryKey: ["posts"] },
@@ -108,11 +113,13 @@ export const useTogglePostShare = (userId: number = CURRENT_USER_ID) => {
     });
 };
 
-export const useDeleteUserPost = (userId: number = CURRENT_USER_ID) => {
+export const useDeleteUserPost = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<DeleteUserPostResponse, Error, number>({
-        mutationFn: (postId: number) => deleteUserPost(postId, userId),
+        mutationFn: (postId: number) => deleteUserPost(postId, resolvedUserId as number),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["posts"] });
         },
@@ -124,8 +131,10 @@ type CreatePostCommentVariables = {
     comment: string;
 };
 
-export const useCreatePostComment = (userId: number = CURRENT_USER_ID) => {
+export const useCreatePostComment = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<
         CreatePostCommentResponse,
@@ -133,7 +142,7 @@ export const useCreatePostComment = (userId: number = CURRENT_USER_ID) => {
         CreatePostCommentVariables
     >({
         mutationFn: ({ postId, comment }) =>
-            createPostComment(postId, { userId, comment }),
+            createPostComment(postId, { userId: resolvedUserId as number, comment }),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({
                 queryKey: ["post-comments", variables.postId],

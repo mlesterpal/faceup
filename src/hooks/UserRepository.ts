@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { CURRENT_USER_ID } from "../constants/currentUser";
+import { useAuth } from "../context/AuthContext";
 import type {
     CreateUser,
     CreateUserPayload,
 } from "../entities/post/CreateUser";
+import type { AuthResponse } from "../entities/response/AuthResponse";
 import type { UpdateUserProfilePayload } from "../entities/response/UpdateUserProfilePayload";
 import type { UpdateProfilePictureResponse } from "../entities/response/UpdateProfilePictureResponse";
 import type { User } from "../entities/response/User";
-import APIClient, { type FetchResponse } from "../services/apiClient";
 import {
     getUser,
+    getUsers,
+    registerUser,
     updateProfileFieldVisibility,
     updateUserProfile,
     type UpdateProfileFieldVisibilityRequest,
@@ -18,9 +20,6 @@ import {
     uploadProfilePicture,
 } from "../services/userService";
 import { formatBirthDateIso } from "../utils/formatBirthDateIso";
-
-const createUserClient = new APIClient<CreateUserPayload>("/user");
-const usersClient = new APIClient<User>("/user");
 
 function toCreateUserPayload(data: CreateUser): CreateUserPayload {
     const { birthMonth, birthDay, birthYear, ...rest } = data;
@@ -31,17 +30,22 @@ function toCreateUserPayload(data: CreateUser): CreateUserPayload {
 }
 
 export const useCreateUser = () => {
-    return useMutation<CreateUserPayload, Error, CreateUser>({
+    return useMutation<AuthResponse, Error, CreateUser>({
         mutationFn: (data: CreateUser) =>
-            createUserClient.post(toCreateUserPayload(data)),
+            registerUser(toCreateUserPayload(data)),
     });
 };
 
-export const useGetUser = (userId: number = CURRENT_USER_ID) =>
-    useQuery<User>({
-        queryKey: ["user", userId],
-        queryFn: () => getUser(userId),
+export const useGetUser = (userId?: number) => {
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
+
+    return useQuery<User>({
+        queryKey: ["user", resolvedUserId],
+        queryFn: () => getUser(resolvedUserId as number),
+        enabled: !!resolvedUserId,
     });
+};
 
 export const getProfilePictureErrorMessage = (error: unknown): string => {
     if (axios.isAxiosError(error)) {
@@ -52,13 +56,15 @@ export const getProfilePictureErrorMessage = (error: unknown): string => {
     return "Failed to upload profile picture.";
 };
 
-export const useUpdateProfilePicture = (userId: number = CURRENT_USER_ID) => {
+export const useUpdateProfilePicture = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<UpdateProfilePictureResponse, Error, File>({
-        mutationFn: (file) => uploadProfilePicture(userId, file),
+        mutationFn: (file) => uploadProfilePicture(resolvedUserId as number, file),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["user", userId] });
+            queryClient.invalidateQueries({ queryKey: ["user", resolvedUserId] });
         },
     });
 };
@@ -77,15 +83,17 @@ const toUpdateUserProfilePayload = (
     return { [variables.field]: variables.value };
 };
 
-export const useUpdateUserProfile = (userId: number = CURRENT_USER_ID) => {
+export const useUpdateUserProfile = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<User, Error, UpdateUserProfileVariables>({
         mutationFn: (variables) =>
-            updateUserProfile(userId, toUpdateUserProfilePayload(variables)),
+            updateUserProfile(resolvedUserId as number, toUpdateUserProfilePayload(variables)),
         onSuccess: (updatedUser) => {
             queryClient.setQueryData<User | undefined>(
-                ["user", userId],
+                ["user", resolvedUserId],
                 (currentUser) => {
                     if (!currentUser) {
                         return updatedUser;
@@ -101,18 +109,20 @@ export const useUpdateUserProfile = (userId: number = CURRENT_USER_ID) => {
     });
 };
 
-export const useUpdateProfileFieldVisibility = (userId: number = CURRENT_USER_ID) => {
+export const useUpdateProfileFieldVisibility = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<
         UpdateProfileFieldVisibilityResponse,
         Error,
         UpdateProfileFieldVisibilityRequest
     >({
-        mutationFn: (payload) => updateProfileFieldVisibility(userId, payload),
+        mutationFn: (payload) => updateProfileFieldVisibility(resolvedUserId as number, payload),
         onSuccess: (response) => {
             queryClient.setQueryData<User | undefined>(
-                ["user", userId],
+                ["user", resolvedUserId],
                 (currentUser) => {
                     if (!currentUser) return currentUser;
 
@@ -142,8 +152,8 @@ export const useUpdateProfileFieldVisibility = (userId: number = CURRENT_USER_ID
 };
 
 export const useGetUsers = () => {
-    return useQuery<FetchResponse<User>>({
+    return useQuery<User[]>({
         queryKey: ["users"],
-        queryFn: () => usersClient.getAll(),
+        queryFn: () => getUsers(),
     });
 };

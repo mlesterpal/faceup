@@ -1,6 +1,6 @@
 import { Box, Drawer, Grid, Text, VStack, useDisclosure } from "@chakra-ui/react";
 import { NavLink } from "react-router-dom";
-import { CURRENT_USER_ID } from "../../constants/currentUser";
+import { useAuth } from "../../context/AuthContext";
 import { useGetNotifications, useMarkNotificationAsRead } from "../../hooks/NotificationRepository";
 import NavbarCenter from "./NavbarCenter";
 import NavbarLeft from "./NavbarLeft";
@@ -37,8 +37,9 @@ const NavbarDrawerLink = ({
 
 const Navbar = () => {
 	const { open, onOpen, setOpen } = useDisclosure();
-	const { data: notifications = [], isLoading: isNotificationsLoading } = useGetNotifications(CURRENT_USER_ID);
-	const markAsReadMutation = useMarkNotificationAsRead(CURRENT_USER_ID);
+	const { currentUserId } = useAuth();
+	const { data: notifications = [], isLoading: isNotificationsLoading } = useGetNotifications(currentUserId ?? undefined);
+	const markAsReadMutation = useMarkNotificationAsRead(currentUserId ?? undefined);
 	const unreadCount = notifications.filter((notification) => !notification.isRead).length;
 
 	return (
@@ -61,7 +62,7 @@ const Navbar = () => {
 				<NavbarRight
 					notifications={notifications}
 					isNotificationsLoading={isNotificationsLoading}
-					unreadCount={unreadCount}
+					notificationUnreadCount={unreadCount}
 					onMarkAsRead={(notificationId) => markAsReadMutation.mutate(notificationId)}
 					onOpenMobileMenu={onOpen}
 				/>

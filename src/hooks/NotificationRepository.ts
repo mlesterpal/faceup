@@ -1,23 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CURRENT_USER_ID } from "../constants/currentUser";
+import { useAuth } from "../context/AuthContext";
 import type { UserNotification } from "../entities/response/UserNotification";
 import { getNotifications, markNotificationAsRead, type MarkNotificationReadResponse } from "../services/notificationService";
 
-export const useGetNotifications = (userId: number = CURRENT_USER_ID) => {
+export const useGetNotifications = (userId?: number) => {
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
+
     return useQuery<UserNotification[]>({
-        queryKey: ["notifications", userId],
-        queryFn: () => getNotifications(userId),
+        queryKey: ["notifications", resolvedUserId],
+        queryFn: () => getNotifications(resolvedUserId as number),
+        enabled: !!resolvedUserId,
     });
 };
 
-export const useMarkNotificationAsRead = (userId: number = CURRENT_USER_ID) => {
+export const useMarkNotificationAsRead = (userId?: number) => {
     const queryClient = useQueryClient();
+    const { currentUserId } = useAuth();
+    const resolvedUserId = userId ?? currentUserId;
 
     return useMutation<MarkNotificationReadResponse, Error, number>({
-        mutationFn: (notificationId) => markNotificationAsRead(notificationId, userId),
+        mutationFn: (notificationId) => markNotificationAsRead(notificationId, resolvedUserId as number),
         onSuccess: (_, notificationId) => {
             queryClient.setQueryData<UserNotification[] | undefined>(
-                ["notifications", userId],
+                ["notifications", resolvedUserId],
                 (currentNotifications) => {
                     if (!currentNotifications) {
                         return currentNotifications;
@@ -31,7 +37,7 @@ export const useMarkNotificationAsRead = (userId: number = CURRENT_USER_ID) => {
                 },
             );
 
-            queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
+            queryClient.invalidateQueries({ queryKey: ["notifications", resolvedUserId] });
         },
     });
 };
