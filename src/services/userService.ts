@@ -5,13 +5,13 @@ import type { User } from "../entities/response/User";
 
 export type UpdateProfileFieldVisibilityRequest = {
     fieldName: string;
-    visibility: "Public" | "Private";
+    visibility: "Public" | "Private" | "Pinned";
 };
 
 export type UpdateProfileFieldVisibilityResponse = {
     userId: number;
     fieldName: string;
-    visibility: "Public" | "Private";
+    visibility: "Public" | "Private" | "Pinned";
     message: string;
 };
 

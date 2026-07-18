@@ -1,11 +1,11 @@
 import { Box, Button, Dialog, Flex, HStack, Icon, IconButton, Input, Text, Textarea, VStack } from "@chakra-ui/react";
 import type { UpdateUserProfilePayload } from "../../entities/response/UpdateUserProfilePayload";
 import type { User } from "../../entities/response/User";
-import { FiEdit2, FiGlobe, FiLock } from "react-icons/fi";
+import { FiBookmark, FiEdit2, FiGlobe, FiLock } from "react-icons/fi";
 import { useEffect, useMemo, useState } from "react";
 import { useUpdateProfileFieldVisibility, useUpdateUserProfile } from "../../hooks/UserRepository";
 
-type FieldVisibility = "public" | "private";
+type FieldVisibility = "public" | "private" | "pinned";
 
 type UserProfileAboutProps = {
 	user?: User;
@@ -50,6 +50,7 @@ const fromApiVisibility = (
 ): FieldVisibility => {
 	if (visibility === "Public") return "public";
 	if (visibility === "Private") return "private";
+	if (visibility === "Pinned") return "pinned";
 	return fallback;
 };
 
@@ -161,7 +162,9 @@ const UserProfileAbout = ({ user, isOwnProfile }: UserProfileAboutProps) => {
 	const visibleFields = isOwnProfile
 		? mergedFields
 		: mergedFields.filter(
-				(field) => field.visibility === "public" && hasValue(field.value),
+				(field) =>
+					(field.visibility === "public" || field.visibility === "pinned") &&
+					hasValue(field.value),
 			);
 
 	const handleEditClick = (
@@ -228,8 +231,19 @@ const UserProfileAbout = ({ user, isOwnProfile }: UserProfileAboutProps) => {
 		setVisibilityError(null);
 	};
 
-	const toVisibilityPayload = (visibility: FieldVisibility): "Public" | "Private" =>
-		visibility === "public" ? "Public" : "Private";
+	const toVisibilityPayload = (
+		visibility: FieldVisibility,
+	): "Public" | "Private" | "Pinned" => {
+		if (visibility === "public") return "Public";
+		if (visibility === "private") return "Private";
+		return "Pinned";
+	};
+
+	const getVisibilityIcon = (visibility: FieldVisibility) => {
+		if (visibility === "public") return <FiGlobe />;
+		if (visibility === "private") return <FiLock />;
+		return <FiBookmark />;
+	};
 
 	const handleVisibilitySave = () => {
 		if (!visibilityFieldKey || !visibilityDraft) return;
@@ -330,7 +344,7 @@ const UserProfileAbout = ({ user, isOwnProfile }: UserProfileAboutProps) => {
 												setVisibilityError(null);
 											}}
 										>
-											{field.visibility === "public" ? <FiGlobe /> : <FiLock />}
+											{getVisibilityIcon(field.visibility)}
 										</IconButton>
 									)}
 									<IconButton
@@ -405,6 +419,24 @@ const UserProfileAbout = ({ user, isOwnProfile }: UserProfileAboutProps) => {
 										<Text>Private</Text>
 									</HStack>
 									{visibilityDraft === "private" && (
+										<Text fontSize="xs">Selected</Text>
+									)}
+								</Button>
+								<Button
+									variant={
+										visibilityDraft === "pinned"
+											? "solid"
+											: "outline"
+									}
+									colorPalette="blue"
+									justifyContent="space-between"
+									onClick={() => handleVisibilitySelect("pinned")}
+								>
+									<HStack>
+										<Icon as={FiBookmark} />
+										<Text>Pinned</Text>
+									</HStack>
+									{visibilityDraft === "pinned" && (
 										<Text fontSize="xs">Selected</Text>
 									)}
 								</Button>
