@@ -2,7 +2,7 @@ import { Box, Flex, Icon, Text } from "@chakra-ui/react";
 import type { User } from "../../entities/response/User";
 import { FiEdit2 } from "react-icons/fi";
 
-type FieldVisibility = "public" | "private";
+type FieldVisibility = "public" | "private" | "pinned";
 
 type ProfileAboutProps = {
 	user?: User;
@@ -15,7 +15,7 @@ type AboutField = {
 	visibility: FieldVisibility;
 };
 
-type ApiVisibility = "Public" | "Private" | null | undefined;
+type ApiVisibility = "Public" | "Private" | "Pinned" | null | undefined;
 
 const formatBirthDate = (birthDate?: string | null): string | null => {
 	if (!birthDate) return null;
@@ -34,12 +34,13 @@ const formatBirthDate = (birthDate?: string | null): string | null => {
 
 const fromApiVisibility = (visibility: ApiVisibility): FieldVisibility => {
 	if (visibility === "Private") return "private";
+	if (visibility === "Pinned") return "pinned";
 	return "public";
 };
 
 const canDisplayField = (field: AboutField) => {
 	if (!field.value || !field.value.trim()) return false;
-	return field.visibility === "public";
+	return field.visibility === "public" || field.visibility === "pinned";
 };
 
 const ProfileAbout = ({ user, isOwnProfile }: ProfileAboutProps) => {

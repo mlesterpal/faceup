@@ -6,16 +6,36 @@ import ProfileHeader from "../../components/profile/ProfileHeader";
 import ProfileTabPlaceholder from "../../components/profile/ProfileTabPlaceholder";
 import UserProfileAbout from "../../components/profile/UserProfileAbout";
 import { ProfileTabList } from "../../components/profile/ProfileTabList";
+import type { ProfileDetail } from "../../components/profile/profile.types";
 import { useAuth } from "../../context/AuthContext";
+import type { User } from "../../entities/response/User";
 import { useGetPosts } from "../../hooks/PostRepository";
 import { useGetUser, getProfilePictureErrorMessage, useUpdateProfilePicture } from "../../hooks/UserRepository";
 import { resolveImageUrl } from "../../utils/resolveImageUrl";
 import { Box, Grid, GridItem, Spinner, Tabs, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
+import { FiBookmark } from "react-icons/fi";
 import { useParams } from "react-router-dom";
 import { buildProfilePageName, buildProfilePlaceholderTabs, isOwnProfileUser, resolveProfileUserId } from "../../components/profile/ProfileWorker";
 
 const PLACEHOLDER_TABS = buildProfilePlaceholderTabs(["photos", "reels"]);
+const PINNED_DETAIL_ICON = <FiBookmark />;
+
+const formatBirthDate = (birthDate?: string | null): string | null => {
+    if (!birthDate) return null;
+
+    const parsedDate = new Date(birthDate);
+    if (Number.isNaN(parsedDate.getTime())) return birthDate;
+
+    return parsedDate.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+};
+
+const hasTextValue = (value?: string | null): value is string =>
+    Boolean(value && value.trim());
 
 const ProfilePage = () => {
     const { currentUserId } = useAuth();
@@ -31,6 +51,30 @@ const ProfilePage = () => {
     const avatarUrl = useMemo(() => resolveImageUrl(user?.profilePicture), [user?.profilePicture]);
 
     const displayName = user ? buildProfilePageName(user.firstName, user.lastName) : undefined;
+    const pinnedDetails = useMemo<ProfileDetail[] | undefined>(() => {
+        if (!user) return undefined;
+
+        const detailCandidates: Array<{ label: string; value: string | null | undefined; visibility: User["bioVisibility"] | undefined }> = [
+            { label: "Gender", value: user.gender, visibility: user.genderVisibility },
+            { label: "Birthdate", value: formatBirthDate(user.birthDate), visibility: user.birthDateVisibility },
+            { label: "Bio", value: user.bio, visibility: user.bioVisibility },
+            { label: "Address", value: user.address, visibility: user.addressVisibility },
+            { label: "Work", value: user.work, visibility: user.workVisibility },
+            { label: "High School", value: user.highSchool, visibility: user.highSchoolVisibility },
+            { label: "College", value: user.college, visibility: user.collegeVisibility },
+            { label: "Hobbies", value: user.hobbies, visibility: user.hobbiesVisibility },
+            { label: "Phone", value: user.phone, visibility: user.phoneVisibility },
+        ];
+
+        const mappedDetails = detailCandidates
+            .filter((field) => field.visibility === "Pinned" && hasTextValue(field.value))
+            .map((field) => ({
+                icon: PINNED_DETAIL_ICON,
+                label: `${field.label}: ${field.value}`,
+            }));
+
+        return mappedDetails.length > 0 ? mappedDetails : undefined;
+    }, [user]);
 
     const handleProfilePictureSelected = (file: File) => {
         setUploadError(null);
@@ -54,6 +98,7 @@ const ProfilePage = () => {
                         ) : (
                             <ProfileHeader
                                 name={displayName}
+                                details={pinnedDetails}
                                 avatarUrl={avatarUrl}
                                 readOnlyAvatar={!isOwnProfile}
                                 onProfilePictureSelected={isOwnProfile ? handleProfilePictureSelected : undefined}
